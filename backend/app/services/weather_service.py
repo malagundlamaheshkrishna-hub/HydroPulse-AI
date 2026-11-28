@@ -110,9 +110,9 @@ class WeatherService:
                 f"https://api.open-meteo.com/v1/forecast?"
                 f"latitude={latitude}&longitude={longitude}&"
                 f"current=temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m,surface_pressure&"
-                f"hourly=temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m&"
+                f"hourly=temperature_2m,relative_humidity_2m,precipitation,rain,soil_moisture_0_to_7cm&"
                 f"daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum&"
-                f"timezone=auto&forecast_days=7"
+                f"timezone=auto&past_days=7&forecast_days=7"
             )
             res = requests.get(url, timeout=self.timeout)
             if res.status_code == 200:
@@ -121,12 +121,43 @@ class WeatherService:
                 daily = data.get("daily", {})
                 hourly = data.get("hourly", {})
 
-                # Estimate 24h & 72h precipitation safely (filter None values from sparse grid cells)
+                # Locate current local hour & today index
+                hourly_times = hourly.get("time") or []
+                daily_times = daily.get("time") or []
+                cur_time_str = str(current.get("time") or "")
+                cur_hour_prefix = cur_time_str[:13]
+                cur_date_prefix = cur_time_str[:10]
+
+                now_idx = next(
+                    (i for i, t in enumerate(hourly_times) if cur_hour_prefix and t.startswith(cur_hour_prefix)),
+                    max(0, len(hourly_times) - 168)
+                )
+                today_idx = next(
+                    (i for i, d in enumerate(daily_times) if cur_date_prefix and d >= cur_date_prefix),
+                    max(0, len(daily_times) - 7)
+                )
+
+                # Observed past 24h / 72h / 7d precipitation ending at current hour
                 rain_hourly = hourly.get("rain") or hourly.get("precipitation") or []
                 daily_precip = daily.get("precipitation_sum") or [0.0]
-                first_day_rain = float(daily_precip[0]) if daily_precip and daily_precip[0] is not None else 0.0
-                rain_24h = sum(float(v or 0.0) for v in rain_hourly[:24]) if len(rain_hourly) >= 24 else first_day_rain
-                rain_72h = sum(float(v or 0.0) for v in rain_hourly[:72]) if len(rain_hourly) >= 72 else rain_24h * 2.2
+                today_rain = float(daily_precip[today_idx]) if today_idx < len(daily_precip) and daily_precip[today_idx] is not None else 0.0
+
+                def _sum_window(hours: int, fallback: float) -> float:
+                    if not rain_hourly:
+                        return fallback
+                    start = max(0, now_idx - hours + 1)
+                    return sum(float(v or 0.0) for v in rain_hourly[start:now_idx + 1])
+
+                rain_24h = _sum_window(24, today_rain)
+                rain_72h = _sum_window(72, rain_24h * 2.2)
+                rain_7d = _sum_window(168, rain_72h * 1.4)
+
+                sm_series = hourly.get("soil_moisture_0_to_7cm") or []
+                sm_raw = sm_series[now_idx] if now_idx < len(sm_series) else None
+                soil_moisture_pct = (
+                    round(min(100.0, max(5.0, float(sm_raw) / 0.45 * 100.0)), 1)
+                    if sm_raw is not None else None
+                )
 
                 result = {
                     "source": "Open-Meteo Forecast API",
@@ -142,23 +173,25 @@ class WeatherService:
                     "weather_code": current.get("weather_code", 0),
                     "estimated_rainfall_24h": round(float(rain_24h), 1),
                     "estimated_rainfall_72h": round(float(rain_72h), 1),
+                    "estimated_rainfall_7d": round(float(rain_7d), 1),
+                    "soil_moisture": soil_moisture_pct,
                     "daily_forecast": [
                         {
-                            "date": daily["time"][i],
+                            "date": daily_times[i],
                             "temp_max": daily["temperature_2m_max"][i],
                             "temp_min": daily["temperature_2m_min"][i],
                             "precipitation_sum": daily["precipitation_sum"][i]
                         }
-                        for i in range(min(7, len(daily.get("time", []))))
+                        for i in range(today_idx, min(today_idx + 7, len(daily_times)))
                     ],
                     "hourly_forecast": [
                         {
-                            "time": hourly["time"][i],
+                            "time": hourly_times[i],
                             "temperature": hourly["temperature_2m"][i],
                             "precipitation": hourly["precipitation"][i],
                             "humidity": hourly["relative_humidity_2m"][i]
                         }
-                        for i in range(min(24, len(hourly.get("time", []))))
+                        for i in range(now_idx, min(now_idx + 24, len(hourly_times)))
                     ],
                     "units": {
                         "temperature": "°C",
@@ -171,9 +204,109 @@ class WeatherService:
                 self._set_cache(cache_key, result)
                 return result
         except Exception as e:
-            print(f"[!] Weather API error ({e}). Returning demo fallback.")
+            print(f"[!] Weather API error ({e}). Trying MET Norway fallback.")
+
+        # Secondary real weather API fallback (avoids shared cloud IP 429s from Open-Meteo)
+        metno = self._fetch_metno_weather(latitude, longitude)
+        if metno:
+            self._set_cache(cache_key, metno)
+            return metno
 
         return self._generate_fallback_weather(latitude, longitude)
+
+    def _fetch_metno_weather(self, latitude: float, longitude: float) -> Optional[Dict[str, Any]]:
+        """
+        Secondary live weather fallback using MET Norway Locationforecast API (free, no key).
+        """
+        try:
+            url = f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={latitude:.4f}&lon={longitude:.4f}"
+            headers = {"User-Agent": "HydroPulseAI/1.0 (https://github.com/malagundlamaheshkrishna-hub/HydroPulse-AI)"}
+            res = requests.get(url, headers=headers, timeout=self.timeout)
+            if res.status_code != 200:
+                return None
+
+            ts = res.json().get("properties", {}).get("timeseries", [])
+            if not ts:
+                return None
+
+            first = ts[0].get("data", {})
+            inst = first.get("instant", {}).get("details", {})
+            next1h = first.get("next_1_hours", {}).get("details", {})
+            wind_kmh = round(float(inst.get("wind_speed", 0.0)) * 3.6, 1)
+
+            rain_24h = 0.0
+            rain_72h = 0.0
+            hourly_list = []
+            daily_buckets: Dict[str, Dict[str, Any]] = {}
+
+            for idx, entry in enumerate(ts):
+                d = entry.get("data", {})
+                det = d.get("instant", {}).get("details", {})
+                temp = det.get("air_temperature")
+                hum = det.get("relative_humidity")
+                precip = (
+                    d.get("next_1_hours", {}).get("details", {}).get("precipitation_amount")
+                    if "next_1_hours" in d
+                    else d.get("next_6_hours", {}).get("details", {}).get("precipitation_amount", 0.0)
+                ) or 0.0
+
+                if idx < 24:
+                    rain_24h += float(precip)
+                if idx < 72:
+                    rain_72h += float(precip)
+
+                t_str = entry.get("time", "")
+                if len(hourly_list) < 24 and temp is not None:
+                    hourly_list.append({
+                        "time": t_str,
+                        "temperature": temp,
+                        "precipitation": round(float(precip), 1),
+                        "humidity": hum,
+                    })
+
+                date_key = t_str[:10]
+                if date_key and temp is not None:
+                    b = daily_buckets.setdefault(date_key, {"temps": [], "precip": 0.0})
+                    b["temps"].append(float(temp))
+                    b["precip"] += float(precip)
+
+            daily_forecast = [
+                {
+                    "date": k,
+                    "temp_max": round(max(v["temps"]), 1),
+                    "temp_min": round(min(v["temps"]), 1),
+                    "precipitation_sum": round(v["precip"], 1),
+                }
+                for k, v in list(daily_buckets.items())[:7]
+            ]
+
+            return {
+                "source": "MET Norway Weather API",
+                "status": "live",
+                "retrieved_at": datetime.now().isoformat(),
+                "latitude": latitude,
+                "longitude": longitude,
+                "temperature": inst.get("air_temperature"),
+                "humidity": inst.get("relative_humidity"),
+                "current_precipitation": round(float(next1h.get("precipitation_amount", 0.0)), 1),
+                "wind_speed": wind_kmh,
+                "surface_pressure": inst.get("air_pressure_at_sea_level"),
+                "weather_code": 1,
+                "estimated_rainfall_24h": round(rain_24h, 1),
+                "estimated_rainfall_72h": round(rain_72h, 1),
+                "daily_forecast": daily_forecast,
+                "hourly_forecast": hourly_list,
+                "units": {
+                    "temperature": "°C",
+                    "humidity": "%",
+                    "precipitation": "mm",
+                    "wind_speed": "km/h",
+                    "surface_pressure": "hPa",
+                },
+            }
+        except Exception as e:
+            print(f"[!] MET Norway fallback warning: {e}")
+            return None
 
     def get_river_discharge(self, latitude: float, longitude: float) -> Dict[str, Any]:
         """
@@ -199,7 +332,7 @@ class WeatherService:
                 
                 # Filter out None values
                 valid_discharge = [d for d in discharge_vals if d is not None]
-                current_discharge = valid_discharge[0] if valid_discharge else 1450.0
+                current_discharge = valid_discharge[0] if valid_discharge else 0.0
 
                 result = {
                     "source": "Open-Meteo GloFAS Flood API",
@@ -247,7 +380,7 @@ class WeatherService:
 
         try:
             url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={latitude}&lon={longitude}&zoom=14&addressdetails=1"
-            headers = {"User-Agent": "FloodGuardAI/1.0 (Emergency Hydrological Monitoring)"}
+            headers = {"User-Agent": "HydroPulseAI/1.0 (Emergency Hydrological Monitoring)"}
             res = requests.get(url, headers=headers, timeout=self.timeout)
             if res.status_code == 200:
                 data = res.json()
@@ -321,7 +454,7 @@ class WeatherService:
         Reliable demo fallback when external network is temporarily throttled or offline.
         """
         return {
-            "source": "FloodGuard Environmental Simulation (Demo Mode)",
+            "source": "HydroPulse Environmental Simulation (Demo Mode)",
             "status": "demo_fallback",
             "retrieved_at": datetime.now().isoformat(),
             "latitude": latitude,

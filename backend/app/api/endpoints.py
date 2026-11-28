@@ -140,27 +140,47 @@ def analyze_user_exact_location(req: UserLocationRequest, db: Session = Depends(
     weather_svc = get_weather_service()
     pred_svc = get_prediction_service()
 
-    # 1. Reverse geocoding for exact address details
-    geo = weather_svc.reverse_geocode(req.latitude, req.longitude)
+    # 1. Reverse geocoding for exact address details (prefer browser-resolved location if provided)
+    geo = (
+        req.location_override
+        if isinstance(req.location_override, dict) and req.location_override.get("city")
+        else weather_svc.reverse_geocode(req.latitude, req.longitude)
+    )
     
-    # 2. Exact Elevation ASL in meters
-    elevation = weather_svc.get_elevation(req.latitude, req.longitude)
+    # 2. Exact Elevation ASL in meters (prefer live browser override if available)
+    elevation = (
+        float(req.elevation_override)
+        if req.elevation_override is not None
+        else weather_svc.get_elevation(req.latitude, req.longitude)
+    )
 
     # 3. Live Weather Telemetry for exact coordinates
-    weather_data = weather_svc.get_current_weather(req.latitude, req.longitude)
+    weather_data = (
+        req.weather_override
+        if isinstance(req.weather_override, dict) and req.weather_override.get("status") == "live"
+        else weather_svc.get_current_weather(req.latitude, req.longitude)
+    )
 
     # 4. Live River Discharge Telemetry
-    discharge_data = weather_svc.get_river_discharge(req.latitude, req.longitude)
+    discharge_data = (
+        req.hydrology_override
+        if isinstance(req.hydrology_override, dict) and req.hydrology_override.get("status") == "live"
+        else weather_svc.get_river_discharge(req.latitude, req.longitude)
+    )
 
     # 5. Extract precipitation and environmental parameters safely
     rain_24h = _num(weather_data.get("estimated_rainfall_24h"), 0.0)
     rain_72h = _num(weather_data.get("estimated_rainfall_72h"), rain_24h * 1.8)
-    discharge_m3s = _num(discharge_data.get("current_discharge_m3s"), 1200.0)
+    rain_7d = _num(weather_data.get("estimated_rainfall_7d"), rain_72h * 1.4)
+    discharge_m3s = _num(discharge_data.get("current_discharge_m3s"), 0.0)
     humidity = _num(weather_data.get("humidity"), 65.0)
     temp_c = _num(weather_data.get("temperature"), 28.0)
     
-    # Estimated soil saturation based on antecedent rainfall
-    soil_moisture = float(min(95.0, max(15.0, 32.0 + rain_72h * 0.45)))
+    # Use live land-surface soil saturation if available, else estimate from 72h rainfall
+    soil_moisture = float(min(98.0, max(5.0, _num(
+        weather_data.get("soil_moisture"),
+        min(95.0, max(15.0, 32.0 + rain_72h * 0.45))
+    ))))
 
     # Estimate river stage relative to danger level
     water_level_above_danger = float(round(-1.5 + (rain_24h / 90.0) * 1.8 + (discharge_m3s / 10000.0), 2))
@@ -169,6 +189,7 @@ def analyze_user_exact_location(req: UserLocationRequest, db: Session = Depends(
     input_payload = {
         "rainfall_24h": rain_24h,
         "rainfall_72h": rain_72h,
+        "rainfall_7d": rain_7d,
         "river_discharge": discharge_m3s,
         "water_level_above_danger": water_level_above_danger,
         "soil_moisture": soil_moisture,

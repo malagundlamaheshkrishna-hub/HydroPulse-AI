@@ -95,6 +95,10 @@ class UserLocationRequest(BaseModel):
     latitude: float = Field(..., ge=-90.0, le=90.0)
     longitude: float = Field(..., ge=-180.0, le=180.0)
     accuracy_m: Optional[float] = None
+    weather_override: Optional[Dict[str, Any]] = None
+    hydrology_override: Optional[Dict[str, Any]] = None
+    elevation_override: Optional[float] = Field(None, ge=-100.0, le=9000.0)
+    location_override: Optional[Dict[str, Any]] = None
 
 class UserLocationAnalysisResponse(BaseModel):
     latitude: float

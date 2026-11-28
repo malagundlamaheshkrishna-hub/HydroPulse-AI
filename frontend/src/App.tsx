@@ -8,7 +8,7 @@ import {
   Calendar, Clock
 } from 'lucide-react';
 import L from 'leaflet';
-import { api } from './services/api';
+import { api, LocationHint } from './services/api';
 import { RiskLevel, LocationData, UserLocationAnalysis } from './types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -489,7 +489,7 @@ function RealTimeMap({ lat, lon, riskLevel, city, elevationM, weather, hydrology
 
 // ─── Location Search Component ────────────────────────────────────────────────
 function LocationSearch({ onSelect, isSearching }: {
-  onSelect: (lat: number, lon: number, name: string) => void;
+  onSelect: (lat: number, lon: number, name: string, hint?: LocationHint) => void;
   isSearching: boolean;
 }) {
   const [query, setQuery] = useState('');
@@ -539,10 +539,14 @@ function LocationSearch({ onSelect, isSearching }: {
   };
 
   const handleSelect = (r: SearchResult) => {
-    setQuery(`${r.name}, ${r.state}`);
+    setQuery([r.name, r.state].filter(Boolean).join(', '));
     setShowDropdown(false);
     setResults([]);
-    onSelect(r.latitude, r.longitude, r.name);
+    onSelect(r.latitude, r.longitude, r.name, {
+      city: r.name,
+      state: r.state,
+      country: r.country,
+    });
   };
 
   const clear = () => {
@@ -651,7 +655,7 @@ function ErrorScreen({
 }: {
   errorMsg: string;
   onRetry: () => void;
-  onSearchSelect: (lat: number, lon: number, name: string) => void;
+  onSearchSelect: (lat: number, lon: number, name: string, hint?: LocationHint) => void;
   isSearching: boolean;
 }) {
   return (
@@ -775,12 +779,12 @@ export default function App() {
   }, [analyzeCoords]);
 
   // Handle search selection
-  const handleSearchSelect = useCallback(async (lat: number, lon: number, _name: string) => {
+  const handleSearchSelect = useCallback(async (lat: number, lon: number, _name: string, hint?: LocationHint) => {
     setIsSearchAnalyzing(true);
     setSearchError('');
     setLocationSource('search');
     try {
-      const result = await api.analyzeUserLocation(lat, lon);
+      const result = await api.analyzeUserLocation(lat, lon, undefined, hint);
       setData(result);
       setLastUpdated(new Date());
       setPhase('done');
@@ -949,7 +953,12 @@ export default function App() {
               <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
                 <CloudRain className="w-5 h-5 text-[#4CAF4F]" /> Live Weather Conditions
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">Source: Open-Meteo Forecast API · {data.city || 'Your Location'}</p>
+              <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+                <span>Source: {data.weather.source || 'Open-Meteo Forecast API'} · {data.city || 'Your Location'}</span>
+                {data.weather.status === 'demo_fallback' && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[10px]">Demo Fallback</span>
+                )}
+              </p>
             </div>
             {/* Current weather badge */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm">

@@ -206,3 +206,38 @@ def test_analyze_exact_location_resilience(db, monkeypatch):
     assert res.city == "Singapore"
     assert 0.0 <= res.flood_risk["flood_probability"] <= 1.0
     assert res.flood_risk["risk_level"] in ["Low", "Moderate", "High", "Critical"]
+
+    # Verify live browser override telemetry takes precedence cleanly
+    res_override = analyze_user_exact_location(UserLocationRequest(
+        latitude=1.3521,
+        longitude=103.8198,
+        elevation_override=22.5,
+        location_override={
+            "city": "Chennai",
+            "district": "Chennai District",
+            "state": "Tamil Nadu",
+            "country": "India",
+            "full_address": "Chennai, Tamil Nadu, India"
+        },
+        weather_override={
+            "status": "live",
+            "source": "Open-Meteo Forecast API (Live)",
+            "temperature": 31.2,
+            "humidity": 78.0,
+            "wind_speed": 14.0,
+            "current_precipitation": 0.0,
+            "estimated_rainfall_24h": 4.2,
+            "estimated_rainfall_72h": 9.8,
+            "estimated_rainfall_7d": 18.0,
+            "soil_moisture": 52.0,
+        },
+        hydrology_override={
+            "status": "live",
+            "source": "Open-Meteo GloFAS Flood API (Live)",
+            "current_discharge_m3s": 120.5,
+        },
+    ), db)
+    assert res_override.city == "Chennai"
+    assert res_override.elevation_m == 22.5
+    assert res_override.weather["temperature"] == 31.2
+    assert res_override.hydrology["current_discharge_m3s"] == 120.5

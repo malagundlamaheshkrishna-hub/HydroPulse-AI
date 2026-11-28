@@ -53,6 +53,8 @@ export interface WeatherData {
   weather_code?: number;
   estimated_rainfall_24h?: number;
   estimated_rainfall_72h?: number;
+  estimated_rainfall_7d?: number;
+  soil_moisture?: number;
   daily_forecast?: DailyForecast[];
   hourly_forecast?: HourlyForecast[];
   units: Record<string, string>;
