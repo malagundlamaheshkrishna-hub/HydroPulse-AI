@@ -9,16 +9,21 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.core.config import settings
 from backend.app.database.init_db import init_db
+from backend.app.services.prediction_service import get_prediction_service
 from backend.app.api.endpoints import router as api_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure database tables & seeds exist
-    print("[*] FloodGuard AI backend initializing...")
+    # Startup: ensure database tables & seeds exist, and pre-warm ML model/SHAP
+    print("[*] HydroPulse AI backend initializing...")
     init_db()
-    print("[+] FloodGuard AI backend ready.")
+    try:
+        get_prediction_service()
+    except Exception as e:
+        print(f"[!] Warning: ML pre-warm deferred ({e}).")
+    print("[+] HydroPulse AI backend ready.")
     yield
-    print("[*] FloodGuard AI backend shutting down.")
+    print("[*] HydroPulse AI backend shutting down.")
 
 app = FastAPI(
     title="HydroPulse AI API",

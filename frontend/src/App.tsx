@@ -720,7 +720,10 @@ export default function App() {
   const analyzeCoords = useCallback(async (lat: number, lon: number, accuracyM?: number) => {
     setPhase('fetching');
     setSearchError('');
-    setStatusMsg('Analyzing real-time weather, river flow & ML flood risk...');
+    setStatusMsg('Fetching live weather telemetry & analyzing flood risk...');
+    const coldStartTimer = setTimeout(() => {
+      setStatusMsg('Waking up cloud ML server (first visit after sleep takes ~30s)...');
+    }, 5000);
     try {
       const result = await api.analyzeUserLocation(lat, lon, accuracyM);
       setData(result);
@@ -729,6 +732,8 @@ export default function App() {
     } catch {
       setErrorMsg('Could not reach the HydroPulse AI backend service. Please try again or search a location.');
       setPhase('error');
+    } finally {
+      clearTimeout(coldStartTimer);
     }
   }, []);
 
@@ -795,7 +800,10 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => { startDetection(); }, [startDetection]);
+  useEffect(() => {
+    api.wakeBackend();
+    startDetection();
+  }, [startDetection]);
 
   useEffect(() => {
     if (phase === 'done' && data && locationSource === 'gps') {

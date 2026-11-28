@@ -223,6 +223,11 @@ async function fetchBrowserTelemetry(
 }
 
 export const api = {
+  wakeBackend(): void {
+    // Fire-and-forget ping so sleeping Render containers start booting while GPS runs
+    fetch(`${API_BASE}/health`).catch(() => {});
+  },
+
   async getLocations(): Promise<LocationData[]> {
     return fetchJSON<LocationData[]>('/locations');
   },
