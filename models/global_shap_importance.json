@@ -1,0 +1,20 @@
+{
+  "water_level_above_danger": 0.274,
+  "inundation_exposure_index": 0.0552,
+  "topographic_wetness_proxy": 0.0545,
+  "rainfall_72h": 0.0515,
+  "soil_moisture": 0.0311,
+  "rainfall_7d": 0.0182,
+  "antecedent_rain_index": 0.0157,
+  "humidity": 0.008,
+  "river_discharge": 0.0056,
+  "distance_to_river": 0.004,
+  "urban_density_imperviousness": 0.0035,
+  "elevation": 0.003,
+  "runoff_potential_index": 0.0023,
+  "drainage_capacity_index": 0.002,
+  "historical_flood_frequency": 0.0014,
+  "slope": 0.001,
+  "rainfall_24h": 0.0004,
+  "temperature": 0.0003
+}

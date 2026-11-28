@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Virtual Environments
+venv/
+env/
+ENV/
+
+# Node & Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.npm/
+
+# Environment Variables & Secrets
+.env
+.env.local
+*.env
+
+# SQLite local databases
+*.db
+*.sqlite3
+floodguard.db
+
+# Operating System
+.DS_Store
+Thumbs.db

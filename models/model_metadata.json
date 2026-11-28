@@ -1,0 +1,86 @@
+{
+  "model_name": "Random Forest",
+  "calibrated": true,
+  "calibration_method": "sigmoid",
+  "training_date": "2026-11-20T23:03:26.400105",
+  "train_samples": 13152,
+  "validation_samples": 2916,
+  "test_samples": 1464,
+  "feature_count": 18,
+  "features": [
+    "rainfall_24h",
+    "rainfall_72h",
+    "rainfall_7d",
+    "river_discharge",
+    "water_level_above_danger",
+    "soil_moisture",
+    "humidity",
+    "temperature",
+    "elevation",
+    "slope",
+    "distance_to_river",
+    "drainage_capacity_index",
+    "urban_density_imperviousness",
+    "historical_flood_frequency",
+    "antecedent_rain_index",
+    "runoff_potential_index",
+    "topographic_wetness_proxy",
+    "inundation_exposure_index"
+  ],
+  "metrics_summary": {
+    "validation": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2660,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1339,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    },
+    "calibrated_test": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1339,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    }
+  },
+  "risk_thresholds": {
+    "low": 0.25,
+    "moderate": 0.5,
+    "high": 0.75,
+    "critical": 1.0
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "Logistic Regression": {
+    "validation": {
+      "accuracy": 0.9901,
+      "precision": 0.8982,
+      "recall": 1.0,
+      "f1_score": 0.9464,
+      "roc_auc": 1.0,
+      "pr_auc": 0.9999,
+      "false_alarm_rate": 0.0109,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2631,
+        "false_positives": 29,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 0.9939,
+      "precision": 0.9328,
+      "recall": 1.0,
+      "f1_score": 0.9653,
+      "roc_auc": 0.9999,
+      "pr_auc": 0.9994,
+      "false_alarm_rate": 0.0067,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1330,
+        "false_positives": 9,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    }
+  },
+  "Decision Tree": {
+    "validation": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2660,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1339,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    }
+  },
+  "Random Forest": {
+    "validation": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2660,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1339,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    }
+  },
+  "Gradient Boosting (GBM)": {
+    "validation": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2660,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 1339,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_positives": 125
+      }
+    }
+  },
+  "Histogram Gradient Boosting": {
+    "validation": {
+      "accuracy": 0.9973,
+      "precision": 0.9697,
+      "recall": 1.0,
+      "f1_score": 0.9846,
+      "roc_auc": 1.0,
+      "pr_auc": 0.9998,
+      "false_alarm_rate": 0.003,
+      "miss_rate": 0.0,
+      "confusion_matrix": {
+        "true_negatives": 2652,
+        "false_positives": 8,
+        "false_negatives": 0,
+        "true_positives": 256
+      }
+    },
+    "test": {
+      "accuracy": 0.9973,
+      "precision": 0.9764,
+      "recall": 0.992,
+      "f1_score": 0.9841,
+      "roc_auc": 1.0,
+      "pr_auc": 0.9996,
+      "false_alarm_rate": 0.0022,
+      "miss_rate": 0.008,
+      "confusion_matrix": {
+        "true_negatives": 1336,
+        "false_positives": 3,
+        "false_negatives": 1,
+        "true_positives": 124
+      }
+    }
+  }
+}
